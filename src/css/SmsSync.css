@@ -1,0 +1,179 @@
+/* CSS (SchedulerPopup.css) */
+
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  
+  .popup-content {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    width: 320px;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  }
+  
+  .form-group {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    text-align: left;
+  }
+  
+
+
+.form-group label {
+  width: 100px; /* Adjust width as necessary */
+}
+
+ .form-group select {
+  flex-grow: 1;
+ }
+
+
+  .small-label {
+    font-size: 12px; /* Adjust the size as needed */
+  }
+  
+  .schedule-button,
+  .close-button {
+    width: 90px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  .schedule-button {
+    background-color: #4caf50;
+    color: white;
+  }
+  
+  
+  
+  .close-button {
+    background-color: gray;
+    color: white;
+  }
+  
+  .auto-sync-button {
+    padding: 10px 20px;
+    background-color: #2196f3;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  /* SmsSync.css */
+.schedule-checkbox {
+    width: 15px;
+    height: 15px;
+    margin-right: 5px; /* Adjust the margin as needed */
+  }
+  
+  .checkbox-label {
+    vertical-align: left;
+  }
+  
+  /* SmsSync.css */
+  .inbox-form {
+    background-color: #f0f8ff; /* Light blue */
+    padding: 10px;
+    margin-bottom: 5px;
+  }
+  
+  .outbox-form {
+    background-color: #fafad2; /* Light yellow */
+    padding: 10px;
+    margin-bottom: 5px;
+  }
+  
+  .dbase-form {
+    background-color: #86b7f7; /* Light purple */
+    padding: 10px;
+    margin-bottom: 5px;
+  }
+  
+  .schedule-checkbox {
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+  }
+  
+  .checkbox-label {
+    vertical-align: middle;
+  }
+  
+  .save-actions {
+    display: flex;
+    justify-content: flex-end; /* Aligns items to the right */
+    gap: .03px; /* Adds some space between buttons */
+ }
+
+  .apply-button {
+    width: 90px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .apply-button {
+    background-color: #f44336;
+    color: white;
+  }
+
+  .apply-button, .close-button {
+    padding: 5px 10px;
+    margin: 5px;
+  }
+  
+  /* SmsSync.css */
+.form-group {
+    display: flex;
+    align-items: center;
+  }
+  
+  .schedule-checkbox {
+    width: 15px;
+    height: 15px;
+    margin-right: 5px; /* Adjust the margin as needed */
+  }
+  
+  .checkbox-label {
+    vertical-align: middle;
+  }
+  
+  .small-label {
+    font-size: 12px; /* Adjust the size as needed */
+  }
+
+input[type="time"]
+ {
+  width: 150px; /* Adjust the width as needed */
+  margin-left: 10px; /* Align left coordinates */
+}
+
+select {
+  width: 150px; /* Adjust the width as needed */
+  margin-left: 18px; /* Align left coordinates */
+  position: relative; 
+  z-index: 1000;
+}
+
+.small-label {
+    font-size: 14px; /* Adjust the size as needed */
+  }
+
+
+  

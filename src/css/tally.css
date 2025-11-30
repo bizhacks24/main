@@ -1,0 +1,79 @@
+.tally.grid-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 30px;
+}
+
+/* Styling for individual tally items */
+.tally .tally-label {
+    background-color: var(--light-steel-blue);
+    padding: 20px 0 10px 0;
+    border-radius: 5px 5px 0 0;
+}
+
+.tally .grid-item {
+    text-align: center;
+}
+
+.tally .fas {
+    font-size: 38px;
+    color: var(--eden);
+}
+
+.tally h4 {
+    font-size: 20px;
+}
+
+.tally p {
+    font-size: 30px;
+    background-color: var(--azureish-white);
+    font-family: "Consolas", serif;
+}
+
+.tally p span {
+    font-size: 24px;
+    color: var(--roman-silver);
+}
+
+/* Styling for categories (Memos & Notices, Summary, etc.) */
+.category {
+    width: 100%; /* Categories span full width */
+    margin-top: 20px;
+}
+
+.category h3 {
+    text-align: left; /* Align category titles to the left */
+    margin-bottom: 10px;
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+/* Aligns the grid items within a category */
+.category .grid-item {
+    text-align: center; /* Retains existing center alignment */
+    display: inline-block;
+    width: calc(33.333% - 20px); /* Ensures responsive layout */
+    margin: 10px; /* Space between items */
+    vertical-align: top;
+}
+
+/* Responsive Design: Adjusts grid layout for smaller screens */
+@media (max-width: 768px) {
+    .tally.grid-wrapper {
+        grid-template-columns: 1fr 1fr; /* Two columns for smaller screens */
+    }
+
+    .category .grid-item {
+        width: calc(50% - 20px); /* Adjust grid item width for smaller screens */
+    }
+}
+
+@media (max-width: 480px) {
+    .tally.grid-wrapper {
+        grid-template-columns: 1fr; /* Single column for very small screens */
+    }
+
+    .category .grid-item {
+        width: 100%; /* Full width for individual items */
+    }
+}

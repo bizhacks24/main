@@ -1,0 +1,38 @@
+/* Container to center the spinner on the screen */
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: fixed; /* Fixes it to the viewport */
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(255, 255, 255, 0.8); /* Optional: light overlay */
+    z-index: 9999; /* Ensure it's on top of everything */
+}
+
+/* The actual spinner style */
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #f3f3f3; /* Light grey border */
+    border-top: 5px solid #1890ff; /* Blue border for the spinning part (match your theme color) */
+    border-radius: 50%;
+    animation: spin 1s linear infinite; /* Apply the spinning animation */
+    margin-bottom: 15px;
+}
+
+/* Optional: Text under the spinner */
+.loading-text {
+    font-family: sans-serif;
+    color: #555;
+    font-size: 1.1em;
+}
+
+/* Define the animation */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

@@ -1,0 +1,242 @@
+body {
+	align-items: center;
+	display: flex;
+	justify-content: center;
+	min-height: 100vh;
+	position: relative;
+
+	/* background-image: url("../img/others/background.jpg");
+	background-position: center center;
+	background-repeat: no-repeat;
+	background-size: cover; */
+}
+
+.login-container::before {
+	background-attachment: fixed;
+   background-image: url("../img/others/background.jpg"); 
+	background-position: center center;
+	background-repeat: no-repeat;
+	background-size: cover;  
+	background-color: rgba(15, 150, 240, 0.5); /* Black overlay with 50% opacity */
+	background-blend-mode: overlay; /* Blend mode */
+	bottom:0;
+	content:'';
+	left:0;
+	min-height: 100vh;
+	position: absolute;
+	right:0;
+	top:0;
+	z-index: -1;
+}
+
+
+
+
+
+
+
+.login-container {
+	margin: auto;
+	width: 100%;
+	height: 100vh; /* Full viewport height */
+	display: flex;
+	justify-content: center; /* Center the login container horizontally */
+	align-items: center; /* Center the login container vertically */
+	
+}
+
+.login-container .login {
+	display: flex; /* Use flexbox to align children horizontally */
+	width: 55%; /* Set the width */
+	height: 45vh; /* Set the height */
+	border: 2px solid whitesmoke;
+	/* background-color: white; */
+	background-color: rgba(255, 255, 255, 0.7); /* Transparent white background */
+	border-radius: 10px; /* Rounded corners */
+	box-shadow: 0 8px 20px rgba(10, 10, 10, 1); /* Initial shadow */
+	overflow: hidden; /* Ensure content stays inside the container */
+	transition: box-shadow 0.3s ease-in-out; /* Smooth shadow transition */
+
+	/* Center the element on the screen */
+	position: absolute; /* Position relative to the viewport */
+	top: 50%; /* Center vertically */
+	left: 50%; /* Center horizontally */
+	transform: translate(-50%, -50%); /* Adjust for the container's size */
+}
+
+/* Hover Effect */
+.login-container .login:hover {
+	box-shadow: 0 10px 20px rgba(1, 15, 61, 0.6);
+	background-color: rgba(255, 255, 255, 0.9);
+	transform: translate(-50%, -50%) scale(1.02); /* Slightly larger */
+}
+
+
+
+.login-container .login .login-form {
+	flex: 1; /* Occupy 50% of the width */
+	padding: 20px;
+	display: flex; /* Center form content */
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	background-color: #fff; /* Form background color */
+	border-right: 2px solid whitesmoke; /* Optional: Add a vertical divider */
+}
+
+.login-container .login .login-banner {
+	flex: 1; /* Occupy 50% of the width */
+	background-image: url("../img/others/bg.jpg");
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: cover;
+	background-color: rgba(15, 150, 240, 0.5); /* Blue overlay */
+	background-blend-mode: overlay;
+	display: flex; /* Enable flexbox for centering the logo */
+	flex-direction: column; /* Stack logo and social icons vertically */
+	justify-content: center; /* Center vertically */
+	align-items: center; /* Center horizontally */
+}
+
+.login-container .login .login-banner .logo {
+	background-image: url("../img/others/logo.png");
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: contain; /* Ensure the logo fits inside */
+	width: 60%; /* Adjust size as needed */
+	height: 20%; /* Adjust size as needed */
+}
+
+.login-container .login .login-banner .social {
+	margin-top: 10px; /* Add spacing between the logo and icons */
+	display: flex; /* Align icons horizontally */
+	justify-content: center;
+	gap: 15px; /* Space between icons */
+}
+
+.login-container .login .login-banner .social a {
+	width: 30px; /* Icon size */
+	height: 30px;
+	display: inline-block; /* Treat as inline-block for clickable links */
+	background-size: contain; /* Ensure the icons fit */
+	background-repeat: no-repeat;
+	background-position: center;
+}
+
+.login-container .login .login-banner .social a.facebook {
+	background-image: url("../img/others/facebook.png");
+}
+
+.login-container .login .login-banner .social a.linkedin {
+	background-image: url("../img/others/linkedin.png");
+}
+
+.login-container .login .login-banner .social a.youtube {
+	background-image: url("../img/others/youtube.png");
+}
+
+.login-container .login .login-banner .social a.instagram {
+	background-image: url("../img/others/instagram.png");
+}
+
+
+
+
+
+
+/* .login-container .headline {
+	color:rgb(192, 238, 190);
+	width: 888px;
+   font-size: 46px;
+	font-weight: 700;
+	line-height: 52px;
+	padding-bottom: 25px;
+	text-align: center;
+	text-transform: capitalize;
+} */
+
+.login-container .headline-0 {
+	   color: rgb(240, 242, 247)   ;
+	   width: 100%;
+      height: 100px;
+		font-size: 60px;
+	   font-weight: 700;
+      /* background-color: lightpink; */
+      position: absolute;
+      top: 12%;
+      left: 50%;
+		text-align: center;
+      transform: translate(-50%, -50%);  /* Shifts the element back by 50% of its own size */
+		z-index: -1;
+}
+
+.login-container .headline-1 {
+	color: rgb(243, 244, 247)   ;
+	width: 100%;
+	height: 300px;
+	font-size: 55px;
+	font-weight: 700;
+	/* background-color: lightpink; */
+	position: absolute;
+	top: 30%;
+	left: 50%;
+	text-align: center;
+	transform: translate(-50%, -50%);  /* Shifts the element back by 50% of its own size */
+	z-index: -1;
+}
+
+.login-container form {
+	
+	margin: auto;
+	max-width: 350px;
+	width: 100%;
+	
+}
+
+.login-container .form-group {
+	margin-bottom: 15px;
+}
+
+.login-container .form-group input::placeholder {
+	text-transform: capitalize;
+}
+
+.login-container .btn {
+	/* background-color: var(--xiketic); */
+   background-color:rgb(7, 108, 202);
+	border-radius: 5px;
+	border: none;
+	color: var(--athens-gray);
+	cursor: pointer;
+	font-size: 17px;
+	font-weight: 700;
+	height: 48px;
+	line-height: 22px;
+	margin: 15px 0 30px;
+	padding: 12px 29px;
+	text-align: center;
+	text-transform: uppercase;
+	width: 100%;
+}
+
+.login-container .btn:hover {
+	 /* background-color: var(--dark-purple); */
+    background-color:rgb(8, 31, 158);
+	 color: white;
+}
+
+.login-container .btn:focus {
+	outline: none;
+	
+}
+
+.login-container label {
+	display: contents !important;
+	text-transform: capitalize;
+	vertical-align: middle;
+}
+
+.login-container input[type="checkbox"]{
+	height: 13px;
+   width: 13px;
+}

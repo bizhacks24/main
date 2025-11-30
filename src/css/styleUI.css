@@ -1,0 +1,112 @@
+/* For WebKit browsers (Chrome, Safari, etc.) */
+main::-webkit-scrollbar {
+	width: 8px; /* Adjust the width to make it thinner */
+  }
+  
+  main::-webkit-scrollbar-track {
+	background: #f1f1f1; /* Background of the scrollbar track */
+	border-radius: 10px; /* Rounded corners for the scrollbar track */
+  }
+  
+  main::-webkit-scrollbar-thumb {
+	background: #888; /* Color of the scrollbar thumb */
+	border-radius: 10px; /* Rounded corners for the scrollbar thumb */
+  }
+  
+  main::-webkit-scrollbar-thumb:hover {
+	background: #555; /* Color of the scrollbar thumb on hover */
+  }
+  
+  /* For Firefox */
+  main {
+	scrollbar-width: thin; /* Makes the scrollbar thinner */
+	scrollbar-color: #888 #f1f1f1; /* Thumb color and track color */
+  }
+  
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.dashboard-grid.single {
+  grid-template-columns: 1fr;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  transition: 0.3s;
+}
+
+.card:hover {
+  transform: scale(1.02);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.card h4 {
+  margin: 0.5rem 0;
+  font-size: 1rem;
+  color: #333;
+}
+
+.card p {
+  font-size: 1.25rem;
+  color: #003366;
+}
+
+.card .icon {
+  font-size: 2rem;
+  margin-bottom: 0.25rem;
+  color: #0073e6;
+}
+
+.card.warning .icon {
+  color: #e67e22;
+}
+
+.card.suspension .icon {
+  color: #c0392b;
+}
+
+.card.holiday .icon {
+  color: #27ae60;
+}
+
+.card.time-status .icon {
+  color: #8e44ad;
+}
+
+.section-header {
+  font-size: 1.25rem;
+  color: #444;
+  margin: 1.5rem 0 0.5rem;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 0.25rem;
+}
+
+.card .icon.fa-check-circle {
+  color: #2ecc71; /* Green for LWP */
+}
+
+.card .icon.fa-times-circle {
+  color: #e74c3c; /* Red for LWOP */
+}
+
+.card .icon.fa-exclamation-triangle {
+  color: #f1c40f; /* Yellow for warnings */
+}
+
+.card .icon.fa-ban {
+  color: #e74c3c; /* Red for suspensions */
+}
+
+.card .icon.fa-sticky-note {
+  color: #3498db; /* Blue for general notices */
+}

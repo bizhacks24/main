@@ -1,0 +1,2225 @@
+// Ref: https://stackoverflow.com/questions/37949981/call-child-method-from-parent
+// import React, {useRef, forwardRef, useImperativeHandle} from 'react';
+
+import React, {useState, useEffect, useRef, forwardRef, useImperativeHandle} from 'react';
+import {useNavigate} from 'react-router-dom'; 
+import Axios from 'axios';
+import { decode } from "base64-arraybuffer";
+
+import { useDispatch, useSelector } from 'react-redux';
+
+
+// import {Buffer} from 'buffer';
+
+
+
+import styled from '@emotion/styled'
+
+import {  Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, 
+          Popover, Button, Box,  Tab, Paper, TextField, 
+          MenuItem, InputLabel,
+          Checkbox,
+          Grid, 
+          FormGroup, 
+          FormControl, FormLabel, RadioGroup as MUIRadioGroup, FormControlLabel, Radio, 
+          ThemeProvider, useTheme, createTheme,Typography,
+          TableContainer, Table, TableBody, TableHead, TableRow, TableCell,
+
+          useMediaQuery,
+          
+        } from '@mui/material';
+
+
+import moment from 'moment';
+
+import { styled as styledMui } from '@mui/material/styles';
+import { tableCellClasses } from '@mui/material/TableCell';
+
+
+import IconButton from '@mui/material/IconButton';
+import CloseIcon from '@mui/icons-material/Close';
+
+import {TabContext, TabList,TabPanel} from '@mui/lab';
+import Stack from '@mui/material/Stack';
+
+// 
+
+
+import FavoriteIcon from '@mui/icons-material/Favorite' ;
+import  {ModalDisplay, FileAttachment, LoadPic, StripDataImageinBase64, convertBase64toBlob, getDataBlob,getBlobFile, IDGenerator } from '../../api/functions';
+import Iconify from '../../components/iconify';
+
+ // import Typography from 'src/theme/overrides/Typography';
+ 
+ 
+import { useForm, Form,
+          TxtField, 
+          CheckBox as CheckBox1,
+          DatePicker, 
+          DateTimePicker, DateTimePickerStaticLandscape,
+          Select, 
+          RadioGroup
+        } from '../../components/controls' 
+
+import PhotoX from "./Photo/Laura.jpg";  // launch-101.png
+import {MyDocument}  from "../../api/generatePdf" ;
+
+
+import {validateformEProfile} from "../../api/func_validations";
+
+import { fetchEmployees, allEmployees, data as dataProfile, fetchProfile, employeeData, setEmployee, setCurrentID, getNewID, fetchStatus, fetchProfStatus, doProfileFetch, addNewRecord, editRecord } from '../../features/hr/employeesSlice';
+
+import { fetchDepartments, allDepartments, fetchStatus as fetchDeptStatus } from '../../features/hr/departmentsSlice';
+import { getAllStatus, allStatus, fetchStatus as fetchStatStatus } from '../../features/hr/statusesSlice';
+import { getAllPositions, allPositions, fetchStatus as fetchPosStatus } from '../../features/hr/positionsSlice';
+import { getAllShifts, allShifts, fetchStatus as fetchShfStatus } from '../../features/hr/shiftsSlice';
+import { getAllSeparationCodes, allSeparationCodes, fetchStatus as fetchSepaStatus } from '../../features/hr/separationCodesSlice';
+
+
+// import fs from 'fs';
+
+function a11yProps (index) {
+    
+    return {
+          id:              `full-width-tab-${index}`,
+         'aria-controls':  `full-width-tabpanel-${index}`,
+    };
+}
+  
+const Div = styled.div({
+   color: 'red'
+})
+
+ // use this to apply your own customized theme.
+ const theme = createTheme({
+      palette:  {
+         mode: 'light',
+         primary: {
+             main: "#D433FF",
+         }
+      },
+      Typography: {
+           h1:  {
+              fontSize: "1000px",
+           }
+      }
+
+})
+
+const H1 = styled.h1(
+      {
+        fontSize: 14,
+      },
+      props => ({ color: props.color })
+)    
+
+
+
+// ====================================================================================================================================================================================
+
+const EmpProfile = ({UserRecordLevelRights, data, setData}) => {
+
+      const dispatch = useDispatch(); 
+      const navigate = useNavigate();
+
+      const [Mode, setMode]  = useState(data.Mode);
+      const [Open, setOpen] = useState(true);
+      const [validatePdfReport, setValidatePdfReport] = useState({fields: [], validateReport: false});
+
+
+      // In order to gain access to the child component instance,
+      // you need to assign it to a `ref`, so we call `useRef()` to get one
+      const childEProfile = useRef();
+  
+      
+      let CompanyID = '';
+
+      const fStatus  = useSelector (fetchProfStatus);
+      
+      const tmpData = useSelector(employeeData) 
+      const [Profile, setProfile] =  useState({...dataProfile, CompanyID });  
+      const [isGenerateNewID, setGenerateNewID] =  useState(false);  
+      
+
+      
+      useEffect ( () => {
+            
+            dispatch(doProfileFetch(Mode === 'AddNewRecord'? 'Init': 'Idle'))
+      
+      }, [dispatch]);      
+
+      
+      useEffect ( () => {
+            
+                  if  (Mode === 'AddNewRecord') {
+
+                        if ( Boolean(UserRecordLevelRights.isRecordLevelRightsAccess) === true) {    
+
+                              CompanyID = typeof UserRecordLevelRights[0].CompanyID !== 'undefined' && UserRecordLevelRights[0].CompanyID !== ''? UserRecordLevelRights[0].CompanyID : ''
+                              
+                              if (CompanyID !== '') {
+                                    dispatch (getNewID({AreaCode: CompanyID.substring(CompanyID, 2)}));  
+                              }
+                                    
+                        } else {
+
+                              // Need a Dropdown List for multiple areacode accounts selections by the admin or coordinators based on record-level user rights.
+                              setGenerateNewID (true); 
+                              setProfile ( {...dataProfile} ); 
+
+                        }
+                        
+                  } else {
+                        
+                        if (fStatus === 'Idle') {
+                              dispatch (fetchProfile( (typeof data.dataProfile.EmployeeID !== 'undefined') ? data.dataProfile.EmployeeID: tmpData.Profile.EmployeeID   ) ) ;    // dispatch (fetchProfile( data.dataProfile.EmployeeID  ) ) ; 
+                        // setProfile ( tmpData );  
+                        }
+                        if (fStatus === 'Succeeded' && (typeof tmpData !== 'undefined' && tmpData !== '') ) {
+                              setProfile ( {...tmpData, CompanyID} );    
+                        }
+
+                        setProfile ( tmpData );  
+
+                  }
+        
+      }, [Mode, fStatus, data.dataProfile.EmployeeID, dispatch ])  // }, data.dataProfile.EmployeeID, [data.Mode, dispatch])
+
+            
+      useEffect(() => {
+
+            const handleEsc = (event) => {
+                  
+                  if (event.key === 'Escape') {
+                        OnXButton()
+                  }
+            };
+
+            const handleEnterButton = (event) => {
+
+                  if (event.keyCode === 13) {
+                       // Note that this doesn't honour tab-indexes
+
+                        event.preventDefault();
+
+                        // Isolate the node that we're after
+                        const currentNode = event.target;
+
+                        // find all tab-able elements: 'audio, button, canvas, details, iframe, input, select, summary, textarea, video, [accesskey], [contenteditable], [href], [tabindex]'
+                        const allElements = document.querySelectorAll('audio, canvas, iframe, input, button, a, area, object, select, details, summary, textarea, a[href], [accesskey], [contenteditable], [tabindex]');
+
+                        // Find the current tab index.
+                        const currentIndex = [...allElements].findIndex(el => currentNode.isEqualNode(el))
+
+                        // focus the following element
+                        const targetIndex = (currentIndex + 1) % allElements.length;
+                        allElements[targetIndex].focus();  
+                 }
+           }
+
+            document.addEventListener('keyup',  handleEsc, );
+            document.addEventListener('keydown',  handleEnterButton, );
+            
+
+            // Plain Javascript
+            // document.getElementsByTagName('imgPhoto')[0].addEventListener("click",  (event) => {
+            //       console.log(event.target.src);
+            // });
+    
+
+
+            return () => {
+                 document.removeEventListener('keyup', handleEsc);
+                 document.removeEventListener('keydown', handleEnterButton);
+            };
+
+      }, []);
+
+
+      const goBack = () => {
+            if (window.history.length > 1) {
+                  navigate(-1);
+            } else {
+                  navigate('/home'); // Fallback route
+            }
+      };
+       
+          
+      function OnXButton() {
+            
+            // setData( (prev) => ({...prev, Mode: '', dataProfile: {...prev.dataProfile, dataProfile: {...dataProfile} }  }) ) 
+            
+            setOpen(false); 
+            // setData( {Mode: '', dataProfile })
+            goBack();
+
+            
+            // setProfile( (prev) => ({...prev, Mode: '', dataProfile: data.dataProfile}) ) 
+            
+      }   
+      
+     
+      function setFocusToTextBox(id){
+          
+            // ref.current.focus();
+            document.getElementById(id).focus();  // bad practice for accessing DOM Element directly !!!, but we allow it to do shortcuts accessing the child component's element directly!
+      
+      }
+
+      const saveUploadImage = async (empID) => {
+
+            const formData = new FormData();
+            
+            const datBlob = await document.getElementById('InputFilePhoto').files[0]
+            console.log(' ------blob-------  '  )
+            console.log(datBlob)
+            console.log(' ------blob-------  '  )
+            
+
+            const Blob = datBlob  //  datBlob instanceof Blob ? URL.createObjectURL(datBlob) : LoadPic("data:image/png;base64, ", datBlob)  
+
+
+            // formData.append('files', document.getElementById('InputFilePhoto').files[0] , empID )
+            formData.append('files',  Blob , empID )
+               
+            Axios.post ('/api-eportal/upload', formData)
+                 .then ( res => {
+                             if (res.data.Status === 'Success'){
+                                   console.log('Succeeded!')
+                             } else {
+                                   console.log(`Failed! ${ JSON.stringify(res.data.Message)}`)
+                             }
+                          })
+                  .catch( err => console.log(`catch err: ${err}`));
+
+
+
+     
+         }
+
+
+      
+      function OnSaveRecord (Mode = 'AddNewRecord', Btn = 'Save&New') {
+                
+        
+            if (Btn === 'Save&New') {
+                  // Save&New
+
+                  if (Mode === 'AddNewRecord') { 
+                  
+                     dispatch ( addNewRecord (childEProfile.current.getCurrent_Data()) )
+
+                  }
+
+                  if (Mode === 'EditRecord') { 
+                   
+                     dispatch ( editRecord (childEProfile.current.getCurrent_Data()) )
+                        
+                  }
+
+                  
+                  saveUploadImage(childEProfile.current.getCurrent_Id());
+                  
+                  setMode ('AddNewRecord')
+
+            // 0313      setProfile ({...dataProfile, EmployeeID: ''})
+
+                  setFocusToTextBox ('EmployeeID');
+                
+
+            } else {
+                  // Save&Close
+
+                  // alert (`Mode = 'AddNewRecord', Btn = 'Save&New', Mode: ${Mode} , Btn: ${Btn}}`)
+
+                  // setProfile( (prev) => ({...prev, Mode: '', dataProfile}) )
+
+                  if (Mode === 'AddNewRecord') { 
+                  
+                      dispatch ( addNewRecord (childEProfile.current.getCurrent_Data()) )
+
+                  }
+
+                  if (Mode === 'EditRecord') { 
+
+                      dispatch ( editRecord (childEProfile.current.getCurrent_Data()) )  
+
+                  }
+                  
+                  // saveUploadImage(childEProfile.current.getCurrent_Data().EmployeeID)
+                  
+                  OnXButton();
+
+                  saveUploadImage(childEProfile.current.getCurrent_Id()) ;
+              
+            }      
+
+     }
+      
+      
+      const isMobile = window.matchMedia('(max-width: 768px)').matches;
+  
+      
+      return (
+            <ThemeProvider theme={theme}>
+              <Paper>
+                <Dialog
+                  PaperProps={{
+                    style: {
+                      borderRadius: 10,
+                      width: isMobile ? '95%' : '60%',
+                      margin: 'auto',
+                    },
+                  }}
+                  open={true} // Set dynamically
+                  onClose={OnXButton}
+                  fullWidth
+                  maxWidth="md"
+                >
+                  <DialogTitle sx={{ textAlign: isMobile ? 'center' : 'left' }}>
+                    {`Employee Profile [${Mode === 'AddNewRecord' ? 'AddNew Record' : 'Edit Record'}]`}
+                    <IconButton
+                      aria-label="Close"
+                      onClick={OnXButton}
+                      sx={{
+                        position: 'absolute',
+                        right: 8,
+                        top: 8,
+                        color: theme.palette.grey[500],
+                      }}
+                    >
+                      <CloseIcon />
+                    </IconButton>
+                  </DialogTitle>
+        
+                  <DialogContent
+                    sx={{
+                      padding: isMobile ? '10px' : '20px',
+                      overflowY: isMobile ? 'auto' : 'hidden',
+                    }}
+                  >
+                    <Grid container spacing={2}>
+                      <Grid item xs={12}>
+                        <EProfile
+                          ref={childEProfile}
+                          Profile={Profile}
+                          setProfile={setProfile}
+                          setGenerateNewID={setGenerateNewID}
+                        />
+                      </Grid>
+        
+                      {isGenerateNewID && (
+                        <Grid item xs={12}>
+                          <IDGenerator
+                            setProfile={setProfile}
+                            UserRecordLevelRights={UserRecordLevelRights}
+                            setGenerateNewID={setGenerateNewID}
+                          />
+                        </Grid>
+                      )}
+        
+                      {validatePdfReport.validateReport && (
+                        <Grid item xs={12}>
+                          <ModalDisplay
+                            fieldsVal={validatePdfReport.fields}
+                            DocFile={() => MyDocument(validatePdfReport.fields)}
+                            setAttachFile={setValidatePdfReport}
+                          />
+                        </Grid>
+                      )}
+                    </Grid>
+                  </DialogContent>
+        
+                  <DialogActions
+                        sx={{
+                        display: 'flex',                 // Enable flexbox
+                        justifyContent: 'flex-end',      // Align buttons to the right
+                        gap: '10px',                     // Add spacing between buttons
+                        padding: isMobile ? '10px' : '20px', // Adjust padding for responsiveness
+                        }}
+                        >
+                        <Button
+                        autoFocus
+                        onClick={(evt) => OnSaveRecord(evt, Mode, 'Save&New')}
+                        sx={{
+                              fontSize: isMobile ? '12px' : '16px',
+                              padding: isMobile ? '8px 12px' : '10px 16px',
+                        }}
+                        variant="outlined"
+                        disabled
+                        >
+                        Save & New
+                        </Button>
+
+                        <Button
+                        onClick={(evt) => {
+                              const aProfile = validateformEProfile(Profile);
+                              if (aProfile.length > 0) {
+                              setValidatePdfReport({ fields: aProfile, validateReport: true });
+                              return 0;
+                              }
+                              setValidatePdfReport({ fields: aProfile, validateReport: false });
+                              return OnSaveRecord(evt, validatePdfReport, Mode, 'Save&Close');
+                        }}
+                        sx={{
+                              fontSize: isMobile ? '12px' : '16px',
+                              padding: isMobile ? '8px 12px' : '10px 16px',
+                        }}
+                        variant="outlined"
+                        disabled
+                        >
+                        Save & Close
+                        </Button>
+
+                        <Button
+                        onClick={() => OnXButton()}
+                        sx={{
+                              fontSize: isMobile ? '12px' : '16px',
+                              padding: isMobile ? '8px 12px' : '10px 16px',
+                        }}
+                        variant="outlined"
+                        >
+                        Cancel
+                        </Button>
+                        </DialogActions>
+
+                  
+                </Dialog>
+              </Paper>
+            </ThemeProvider>
+          );
+        
+
+
+};
+
+
+// ====================================================================================================================================================================================
+
+
+// ====================================================================================================================================================================================
+
+
+const EProfile = forwardRef( ({Profile, setProfile, setGenerateNewID}, ref) => { 
+
+      const dispatch = useDispatch();  
+      
+      const [value, setValue] =  useState(0);
+      const [accountability, setAccountability] =  useState([]);
+      const childEInfo = useRef();
+      
+
+      useEffect ( () => {
+                  
+            Axios.get(`/api-eportal/accountabilities/:id='${Profile?.EmployeeID || ""}'`)
+                  .then ((res) =>  {
+                        // console.log(`res.data ${ JSON.stringify(res.data[0])}`)
+                        setAccountability(res.data)
+                  })
+                  .catch((err) => {
+                        console.log (err);
+                  });
+      }, []);
+
+
+
+      // Departments
+      const fDeptStatus  = useSelector (fetchDeptStatus);
+
+      useEffect ( () => {
+
+            if (fDeptStatus === 'Idle') {
+                  dispatch ( fetchDepartments ());
+            }
+            
+      }, [fDeptStatus, dispatch]) 
+
+      // Status
+      const fStatStatus  = useSelector (fetchStatStatus);
+
+      useEffect ( () => {
+
+            if (fStatStatus === 'Idle') {
+                  dispatch ( getAllStatus ());
+            }
+            
+      }, [fStatStatus, dispatch]) 
+
+
+      // Positions
+      const fPosStatus  = useSelector (fetchPosStatus);
+
+      useEffect ( () => {
+
+            if (fPosStatus === 'Idle') {
+                  dispatch ( getAllPositions ());
+            }
+            
+      }, [fPosStatus, dispatch]) 
+
+
+      // Shifts
+      const fShfStatus  = useSelector (fetchShfStatus);
+
+      useEffect ( () => {
+
+            if (fShfStatus === 'Idle') {
+                dispatch ( getAllShifts ());
+            }
+      
+      }, [fShfStatus, dispatch]) 
+
+    
+      // Separation Codes
+      const fSepaStatus = useSelector (fetchSepaStatus);
+      
+      useEffect ( () => {
+
+                  if (fSepaStatus === 'Idle') {
+                        dispatch ( getAllSeparationCodes ());
+                  }
+
+      }, [fSepaStatus, dispatch]) 
+
+      
+
+
+
+
+
+      const handleChange = (evt) => {
+      
+            setValue (evt.target.value);
+      
+      }
+      
+
+   
+      useImperativeHandle(ref, () => ({
+        
+        initData() {
+           // alert ('initData')
+           // setProfile(data.dataProfile)
+           setProfile(  {...dataProfile})
+           
+           setAccountability([])
+
+        },
+
+        
+        
+        getCurrent_Data() {
+           return {...Profile};
+        },
+        
+        
+        getCurrent_Id() {
+             return Profile.EmployeeID;
+      },
+
+      getEInformation() {
+            return childEInfo.current.getPhotoBlob()
+            
+      }, 
+  
+        
+    }) ) ;
+
+
+      
+
+
+
+    return (
+        
+       <Box sx={{ borderBottom: 1, borderBottomWidth: '8px', borderColor: 'divider',  bgcolor: 'background.paper', width: '865px', height: '980px', }}   >
+                
+               
+
+
+                  <TabContext value = { Number(value) } >
+                      <Box sx={{borderBottom: 0, borderColor: 'divider', width: '97%', marginLeft: '8px',  marginBottom: '-23px',   }}>
+                           
+                           <TabList
+                                aria-label='Employee Profile'     
+                                onClick={ handleChange }
+                                indicatorColor="secondary"
+                                TabIndicatorProps={{ sx: {backgroundColor: 'orange', height: 5} }}
+                                textColor='inherit' 
+                                variant='scrollable'
+                                sx={{  "& button": {borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: 'darkblue' }, 
+                                       "& button:hover": {backgroundColor: 'blue'},
+                                       "& button:focus": {backgroundColor: 'darkblue'},
+                                       "& button:active": {backgroundColor: 'cyan'},
+                                       "& button:Mui-selected": {backgroundColor: 'darkblue'},
+                                       
+                                 }}
+
+                              // title= 'Tooltiptext'
+                              
+                           >
+
+                               {/* <Tab label='Employee Information' {...a11yProps(0)}  Value='0' icon={<FavoriteIcon/> } iconPosition='start' /> */}
+                               <Tab label='Employee Information' {...a11yProps(0)}  Value='0' style={{color: 'orange', fontSize: '12px', padding: 15, margin: 1, }} />
+                               <Tab label='Personal Information' {...a11yProps(1)}  Value='1' style={{color: 'orange', fontSize: '12px', padding: 15, margin: 1, }} />
+                               <Tab label='Employee Rate'        {...a11yProps(2)}  Value='2' style={{color: 'orange', fontSize: '12px', padding: 15, margin: 1, }} />
+                               <Tab label='Miscellaneous'        {...a11yProps(3)}  Value='3' style={{color: 'orange', fontSize: '12px', padding: 15, margin: 1, }} />
+                               <Tab label='Attachment'           {...a11yProps(4)}  Value='4' style={{color: 'orange', fontSize: '12px', padding: 15, margin: 1, }} />
+
+                           </TabList>
+
+                      </Box>
+                      
+                      <TabPanel value={0} >  
+                         <Box border={2} borderColor='divider' height='100%' padding={.5} sx={{ marginLeft: '-15px', }}  >
+                           <EmployeeInformation 
+                                ref = {childEInfo}
+                                Profile = {Profile}  
+                                setProfile = {setProfile} 
+                                setGenerateNewID={setGenerateNewID}
+                           />
+                         </Box>
+
+                      </TabPanel>
+                      
+                      <TabPanel value={1}>  
+                         <Box border={2} borderColor='divider' height='100%' padding={.5} sx={{ marginLeft: '-15px', }}  >
+                             <PersonalInformation 
+                                 Profile={Profile} 
+                                 setProfile={setProfile} 
+                                 ref = {ref}
+                             /> 
+                         </Box>   
+                      </TabPanel>
+                      
+                      <TabPanel value={2}>  
+                         <Box border={2} borderColor='divider' height='100%' padding={.5} sx={{ marginLeft: '-15px', }}  >
+                             <EmployeeRates 
+                                Profile={Profile} 
+                                setProfile={setProfile} 
+                             />        
+                         </Box>    
+                      </TabPanel>
+
+                      <TabPanel value={3}> 
+                         <Box border={2} borderColor='divider' height='100%' padding={.5} sx={{ marginLeft: '-15px', }}  >
+                            <Miscellaneous 
+                                Profile={Profile} 
+                                setProfile={setProfile} 
+                            />               
+
+                         </Box> 
+                        </TabPanel>
+
+                      <TabPanel value={4}>  
+                         <Box border={2} borderColor='divider' height='100%' padding={.5} sx={{ marginLeft: '-15px', }}  >
+                             
+                             <Attachments 
+                                 Profile={Profile} 
+                                 setProfile={setProfile} 
+                                 accountability={accountability} setAccountability={setAccountability} />                       
+                         </Box>
+                      </TabPanel>
+                  
+                  </TabContext>   
+
+                                    
+              
+            </Box>
+
+          )
+
+ } )
+
+
+ // ====================================================================================================================================================================================
+ 
+ const EmployeeInformation = forwardRef( ({Profile, setProfile, setGenerateNewID}, ref ) => {
+       
+     const dispatch = useDispatch();
+
+     const imgPhotoRef = useRef();
+      
+     const fDepartments  = useSelector (allDepartments);
+     const fStatus  = useSelector (allStatus);
+     const fPositions  = useSelector (allPositions);
+     const fShifts  = useSelector (allShifts);
+     
+     
+    // use this to apply your own customized theme.
+    const theme = createTheme({
+           palette:  {
+              mode: 'dark',
+              primary: {
+                  main: "#D433FF",
+              }
+           },
+           Typography: {
+                h1:  {
+                   fontSize: "1000px",
+                }
+           }
+
+     })
+
+   
+   
+      const inputOpenFileRef = React.createRef()
+
+      const showOpenFileDlg = () => {
+           
+            inputOpenFileRef.current.click()
+           
+            console.log (` inputOpenFileRef.current.value ${inputOpenFileRef.current.value}`);
+          
+      }
+
+    
+    function getImgFileBase64(inputElementID) {
+            
+           const files = document.getElementById(inputElementID).files;
+           
+           let fileBase64 = null;
+
+            if (files.length > 0) {
+                
+                  const reader = new FileReader();
+                        
+                  reader.readAsDataURL(files[0]);
+                  // reader.readAsText(files[0], 'UTF-8');
+
+                  reader.onload = function () { 
+                        
+                         fileBase64  =  reader.result;   // the result attribute contains the data as a data: URL representing the file's data as a base64 encoded
+                        
+                        if ( fileBase64.length > 0 ) {
+                             
+                             const myBlob = convertBase64toBlob(fileBase64) // decode(fileBase64);
+                             console.log(`myBlob ${myBlob}`)
+                             console.log(` URL.createObjectURL(myBlob) ${  URL.createObjectURL(myBlob) }`)
+
+                             setProfile({...Profile, Photo: myBlob})
+                             
+                        }  
+
+
+                       
+                  };
+
+                  reader.onerror = function (error) { 
+                        console.log('Error: ', error); 
+                  };
+            }
+
+            return fileBase64;
+    } 
+      
+    
+
+
+    function imageforQuery(imageid) {
+            
+            alert (`imageforQuery ${imageid}`)
+            
+            return new Promise( resolve => {
+
+                        const file = document.getElementById(imageid).files[0];
+                        const reader = new FileReader();
+                  
+                        reader.onload = function () {
+                                          let base64String = reader.result.replace("data:", "").replace(/^.+,/, "");
+                                          base64String = `data:image/png;base64, ${base64String}`;   // base64String = `data:image/jpeg;base64, ${base64String}`;
+                                    
+                                          const binary = window.atob(base64String.split(",")[1]);
+                                         
+                                          const array = [];
+                                          let i =0
+                                          while ( i <= binary.length)
+                                          {
+                                                array.push(binary.charCodeAt(i));
+                                                i+=1;
+                                          }
+                                    
+                                          const imgFileFrontBlob = new Blob([new Uint8Array(array)], {
+                                                type: "image/png",
+                                          });
+                                          
+                                          resolve(imgFileFrontBlob);
+                        };
+                  
+                        reader.readAsDataURL(file);
+            });
+    }
+
+
+
+    useImperativeHandle(ref, () => ({
+
+            getPhotoBlob() {
+                  
+                  return imageforQuery('InputFilePhoto').then( imgFileFrontBlob => {
+                             alert (`Use your blob here.`)
+                              // saveToDB(imgFileFrontBlob); // Example of how you would use it.
+                              // console.log (`imgFileFrontBlob ${imgFileFrontBlob}`)
+                             return imgFileFrontBlob
+
+                       }).catch (err => {
+                           alert (`failed promises!! ${err}`)
+                       }) 
+      
+            },
+  
+    }) )  ;
+          
+    
+    
+    
+
+
+
+    return (
+     
+      <Form noValidate autoComplete='off' >
+      
+      
+            <Grid container direction="row" item xs={12} alignItems="flex-start" justify="space-between"  padding-top padding-bottom padding={1.5}>
+
+            
+
+                  <Grid container direction="column" item xs={8} alignItems="flex-start" justify="space-between"  padding-top padding-bottom >
+
+                        <Grid container direction="row" alignItems="flex-start" item xs={6}>
+                              <Grid container direction="column" alignItems="flex-start" item xs={6}>
+                              <h2 style={{color: "#0099ff"}}> Data Entry </h2> 
+                              </Grid>
+                              <Grid container direction="column" alignItems="flex-end" item xs={6}>
+                              
+                              {
+                              //   alert (`Profile.Active @ ${ JSON.stringify(Profile) }`)
+                              }
+                              <CheckBox1 name='Active'  value= { Profile?.Active || 0 } label='Active' fontColor='#0099ff' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value })  ) } />     
+                              
+                              </Grid>
+                        </Grid>
+                        
+                        
+                        <Grid container direction="row" justifyContent ='left' item xs={12}  justify="space-between"  >
+                        <Grid container direction="column" alignItems="flex-start" item xs={7}  sx={{ padding: .3 }} >
+                                    
+                                    <Grid container direction="row" alignItems="flex-start" item xs={12}  sx={{ padding: 0 }} >
+                                          <Grid container direction="column" alignItems="flex-start" item xs={11}  sx={{ padding: 0 }} >
+                                                
+                                                <TextField id='EmployeeID' name='EmployeeID' label='Employee ID' inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile?.EmployeeID || "" } onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )   } size="medium"  variant="filled" color='secondary'  required  />  
+                                                
+                                          </Grid>
+                                          <Grid container direction="column" alignItems="flex-start" item xs={1}  sx={{ padding: 0 }} >
+                                                
+                                          <Button sx={{width: '.3%', padding: '6px', marginTop: 0}} variant='contained' 
+                                                                                                      //  onClick={ () => <IDGenerator setProfile={setProfile} UserRecordLevelRights = {UserRecordLevelRights} /> 
+                                                                                                      onClick={ () => setGenerateNewID(true)  }  
+                                          > 
+                                          ... </Button >      
+                                                
+                                          </Grid>
+                                    </Grid>
+                              
+                        </Grid>
+
+                        <Grid container direction="column" alignItems="flex-start" item xs={5}  sx={{ padding: .3 }} >
+                              <TextField name='EnrollNo' label='EnrollNo' inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 50px',}, }}  value={Profile?.EnrollNo || "" } onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )   } size="medium"  variant="filled" color='secondary'  />  
+                        </Grid>
+
+                        </Grid>
+
+
+                        <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='Lastname'   label='Lastname'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile?.Lastname || ""} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth required/>
+                        </Grid> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                              <TextField name='Firstname'  label='Firstname'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile?.Firstname || ""} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } size="medium" variant="filled" fullWidth required/>
+                        </Grid> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                              <TextField name='Middlename' label='Middlename'  inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }} value={Profile?.Middlename || ""} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth required/>
+                        </Grid>
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='Address'      label='Address'   inputProps={{ style: { fontSize: "1rem", height: '35px', padding: '0 10px',}, }}  size="medium"  multiline rows={2} autoComplete="off" variant="filled" value={Profile?.Address || ""} onChange={  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } fullWidth required/>
+                        </Grid>
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                              <TextField name='City' label='City'  inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }} size="medium" variant="filled" fullWidth required value={Profile?.City || ""} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  />
+                        </Grid>
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                              <RadioGroup name=     'Gender'   label=    'Gender' value=    {Profile?.Gender || ""}
+                                          items=    { [ {'id': 'Male', label: 'Male'}, {'id': 'Female', label: 'Female'}] }
+                                          onChange= {  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }
+                              
+                              />
+                        </Grid>
+
+            
+
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                                                            
+                                    <Select
+                                          name='PosID'
+                                          label='Positions'
+                                          value={Profile?.PosID || ""}
+                                          onChange={  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) }
+                                          options={ 
+                                                fPositions.map( (item, idx) => {
+                                                return {id: item.PosID, name: item.Position}
+                                          }) 
+                                          }
+                                    variant="filled"
+                                    style={ {label: 'basic' } }
+                              />
+                                    
+
+                              </Grid>
+
+
+                              {  
+                                    <Select
+                                          name='StatusID'
+                                          label='Working Status'
+                                          value={Profile?.StatusID || ""}
+                                          onChange={  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) }
+                                          options={ 
+                                                      fStatus.map( (item, idx) => {
+                                                      return {id: item.StatusID, name: item.Status}
+                                                }) 
+                                                }
+                                          variant="filled"
+                                          style={ {label: 'basic' } }
+                                    />       
+
+                              } 
+                        
+
+                        {/* <hr width="100%" color='gray'/> */}
+                        <br /> <br /> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                              
+                                    {/* {`Profile.DeptID ${Profile.DeptID}`}  */}
+
+                                    { 
+                                                <Select
+                                                      name='DeptID'
+                                                      label='Department'
+                                                      value = {Profile?.DeptID || ""}
+                                                      onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) }
+                                                      options={ 
+                                                            fDepartments.map( (item, idx) => {
+                                                                              return {id: item.DeptID, name: item.Department}
+                                                                        } )
+                                                            
+                                                            }
+                                                      variant="filled"  
+                                                      style={ {label: 'basic' } }          
+                                                /> 
+                                    
+                                    }
+
+                        </Grid>
+
+                        <br /> <br /><br />
+                        
+
+                        {/* <hr width="100%" color='gray' style={{ height: '2px', 'background-color': '#ff0000', 'border-bottom': '3px dotted grey', display: 'block' }} /> */}
+                        {/* <hr width="100%" color='gray' style={{ height: '2px', 'background-color': '#ff0000', 'border-bottom': '3px dotted grey', display: 'block', border: '1px dashed #ccc', 'border-top-style': 'dotted'  }} /> */}
+
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='Notes'  label='Notes'   inputProps={{ style: { fontSize: "1rem", height: '30px', padding: '0 10px',}, }}  size="medium"  multiline rows={5} autoComplete="off" variant="filled" value={Profile?.Notes || ""} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } fullWidth/>
+                        </Grid> 
+
+                        </Grid>
+                        
+                  </Grid>
+
+                  
+                  { /*  
+                        ====================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+                        BEGIN: PHOTO & SETTINGS 
+                        ====================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+                        padding-top  padding-bottom 
+                  */}
+                  
+                  {
+                  // var base64String = btoa(String.fromCharCode(...new Uint8Array(result.data)));
+                  // setBackenddata(base64String)
+                  // Converted to Buffer:
+                  }
+                  
+                  
+                  
+            
+
+
+                  <Grid container direction="column" item xs={4} alignItems="flex-end" justify="space-between"     >
+                  
+                  <Grid container direction="column" alignItems="center" justifyContent="center" item xs={12} Spacing={2} sx={{marginLeft: '4px'}} >
+                        
+                        { // console.log( `Photo.Photo: ${Profile.Photo}`)
+                              //  evt.preventDefault = true;
+                                                      //       // testing only!
+                                                      //       Axios.post ('/api-eportal/generatePdf', {
+                                                      //             "companyName":     "Jeffrey",
+                                                      //             "companyPhone":    "sosa",
+                                                      //             "companyEmail":    "hello@blanklabs.dev",
+                                                      //             "receiptNumber":   "1121",
+                                                      //             "paymentMethod":   "Makati",
+                                                      //             "amount":         "$29.99",
+                                                      //             "datePaid":       "2024/01/15"
+                                                      //       }
+                                                      //       )
+                                                      //       .then ( res => {
+                                                      //       if (res.data.Status === 'Success'){
+                                                      //       console.log('Succeeded!')
+                                                      //       } else {
+                                                      //       console.log(`Failed! ${ JSON.stringify(res.data.Message)}`)
+                                                      //       }
+                                                      //       })
+                                                      //       .catch( err => console.log(`catch err: ${err}`));
+                                                      // }
+                                                // return alert ('nice jeff')
+                        } 
+
+                              
+
+                        <div width='100%'>
+
+                              <img id='imgPhoto' 
+                                    ref={imgPhotoRef} 
+                                    src = { Boolean(Profile?.Photo || 0) && ( Profile?.Photo instanceof Blob ? URL.createObjectURL(Profile.Photo) : LoadPic("data:image/png;base64, ", Profile.Photo) )  }
+                                    
+                                    // src = { String(Profile.Photo) }
+                                    // src = { Boolean(Profile.Photo) && URL.createObjectURL(Profile.Photo)}
+                                    //  src = { Boolean(Profile.Photo) && `${Profile.Photo}` }
+                                    //  src = { Boolean(Profile.Photo) && `data:image/png;base64, ${Buffer.from(Profile.Photo).toString('Base64')}` }
+                                    // reserved code: src = {   Boolean(Profile.Photo) &&  URL.createObjectURL(Profile.Photo)  }
+                                    
+                                    alt="Click to load your Photos here!" 
+                                    align='center' 
+                                    width={255} 
+                                    height={260} 
+                                    style={{ cursor: 'pointer', borderRadius: '3%', border: "2px dashed  #808080", margin: "0px" }} 
+                                    
+                              />
+                              
+                              {/* reserved code: accept=".png, .jpg, .jpeg */}
+                              {
+                                    // const myBuffer = Buffer.from(someBase64String, 'base64');
+                              //  console.log (`imageforQuery ('InputFilePhoto').then( blob => blob ) ${imageforQuery ('InputFilePhoto').then( blob => blob )}`)
+                              }
+                              
+                              <input id='InputFilePhoto' name='Photo' ref={inputOpenFileRef} type="file" accept="image/*" style={{ display: "none" }}  onChange = { () => getImgFileBase64 ('InputFilePhoto')} />
+                              
+                              {/* <input id='InputFilePhoto' name='Photo' ref={inputOpenFileRef} type="file" accept="image/*" style={{ display: "none" }}  onChange = { (e) =>  setProfile ( (prev) => ( {...prev, [e.target.name]:  e.target.files[0]} ) )  } /> */}
+                              {/* <input id='InputFilePhoto' name='Photo' ref={inputOpenFileRef} type="file" accept="image/*" style={{ display: "none" }}  onChange = { (e) =>  setProfile ({...Profile, Photo:  getBlobFile( e.target.value )})  } /> */}
+                              
+                              
+
+                              {/* <input id='InputFilePhoto' name='Photo' ref={inputOpenFileRef} type="file" accept="image/*" style={{ display: "none" }}  onChange = { () => setProfile( {...Profile, Profile: imageforQuery ('InputFilePhoto').then( blob => blob ) })  } /> */}
+                              
+                              <Button sx={{width: '100%', padding: '8px', marginTop: '2px'}} variant='contained' onClick={ showOpenFileDlg }  > Change Photo </Button >      
+
+                        </div> 
+                  </Grid>
+                  
+                  {/* (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: getImgFileBase64 ('Photo') }) ) */}
+                  
+                  <Grid container direction="column" alignItems="center" justifyContent="center" item xs={12} Spacing={2}  sx={{marginLeft: '4px',  marginTop: '10px'}}  >
+                        
+                        <div>
+                                    <Select
+                                                      name='ShiftID'
+                                                      label='Shift'
+                                                      value={Profile?.ShiftID || 1}
+                                                      onChange={  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) }
+                                                      options={ 
+                                                            fShifts.map( (item, idx) => {
+                                                            return {id: item.ShiftID, name: item.Shiftname}
+                                                      }) 
+                                                      }
+                                                      variant='outlined'  
+                                                      style={ {label: 'basic' } }
+                                          />
+
+
+                              
+                        </div>      
+                        
+                  </Grid>
+                  
+                  <br />
+
+                  {/* Rest Day */}
+                  <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} Spacing={1} border={.5} borderColor='gray' borderBottom={2} sx={{borderTopLeftRadius: 5, borderTopRightRadius: 5 , borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginLeft: '4px', marginBottom: '4px', }} >
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={.5} borderColor='gray' bgcolor='gray' sx={{bgcolor: 'gray', borderTopLeftRadius: 3, borderTopRightRadius: 3 }}  >
+                                    <span><font color='white'>Rest Day</font></span>
+                              </Grid>
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} Spacing={1.5} sx={{margin: '2.5px', }} >
+                                    
+                                    
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2} >
+                                          <CheckBox1 name='RestMon' value = { Boolean(Profile?.RestMon || 0)  }  size="small"  label='Mon' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2}>
+                                    <CheckBox1 name='RestTue' value = { Boolean(Profile?.RestTue || 0)  }   label='Tue' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } />    
+                                    </Grid>
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2}>
+                                    <CheckBox1 name='RestWed' value = { Boolean(Profile?.RestWed || 0)  } label='Wed' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2}>
+                                    <CheckBox1 name='RestThu' value = { Boolean(Profile?.RestThu || 0)  } label='Thu' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2}>
+                                    <CheckBox1 name='RestFri' value = { Boolean(Profile?.RestFri || 0)  } label='Fri' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />  
+                                    </Grid>    
+                              </Grid>
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} Spacing={1.5} sx={{margin: '2.5px', }} >
+                                    
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2}>
+                                    <CheckBox1 name='RestSat' value = { Boolean(Profile?.RestSat || 0)  } label='Sat' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    <Grid container direction="column" alignItems="flex-start" item xs={2}>
+                                    <CheckBox1 name='RestSun' value = { Boolean(Profile?.RestSun || 0)  } label='Sun' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    
+                              </Grid>
+                  </Grid>
+
+                  
+                  {/* Automatic O.T Settings */}
+                  <Grid container direction="row" alignItems="center" justifyContent="left" item xs={12} Spacing={0} border={.5} borderColor='gray' borderBottom={2} sx={{borderTopLeftRadius: 5, borderTopRightRadius: 5 , borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginLeft: '4px', marginBottom: '4px',  }} >
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={.5} borderColor='gray' bgcolor='gray' sx={{bgcolor: 'gray', borderTopLeftRadius: 3, borderTopRightRadius: 3 }}  >
+                                    <span><font color='white'>Advance Setting</font></span>
+                              </Grid>
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} Spacing={0}>
+                                    
+                                    <Grid container direction="row" alignItems="center" item xs={10} borderBottom={1}>
+                                          <CheckBox1 name='AutoEarlyOTComputation' value = { Boolean(Profile?.AutoEarlyOTComputation || 0)  }  size="small" checked label='OT-E Computation (Auto)' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="center" item xs={10} borderBottom={1}>
+                                    <CheckBox1 name='AutoOTComputation'  value = { Boolean(Profile?.AutoOTComputation || 0)  }  size="small" checked label='OT-S Computation (Auto)' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="center" item xs={10} borderBottom={1}> 
+                                    <CheckBox1 name='check'    size="small" disabled label='DTR (Auto)' />    
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="center" item xs={10} >
+                                    <CheckBox1 name='AllowLeave'  value = { Boolean(Profile?.AllowLeave || 0)  } size="small" checked label='Allow Leave' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                    </Grid>
+                                    
+                              </Grid>
+                              
+                  </Grid>
+
+                  
+                  {/* Exemptions */}
+                  
+                  <Grid container direction="row" alignItems="center" justifyContent="left" item xs={12} Spacing={0} border={1} borderColor='gray' borderBottom={2} sx={{borderTopLeftRadius: 5, borderTopRightRadius: 5 , borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginLeft: '4px', marginBottom: '1px', }} >
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 3, borderTopRightRadius: 3 }}  >  
+                              {/* border={.5} borderColor='gray' bgcolor='gray' borderTopLeftRadius={10} */}
+                                    <span><font color='white'>Exemptions</font></span>
+                              </Grid>
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} Spacing={0} >
+                              
+                                    <Grid container direction="column" alignItems="center" justifyContent="center" item xs={6} Spacing={0} >
+                                          
+                                          <Grid container direction="row" alignItems="center" justifyContent="center" item xs={6}  >
+                                                <CheckBox1 name='LatesEx' value = { Boolean(Profile?.LatesEx || 0)  } size="small"  label='Lates' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          <Grid container direction="row" alignItems="center" justifyContent="center" item xs={6} >
+                                                <CheckBox1 name='UTEx' value = { Boolean(Profile?.UTEx || 0)  } size="small"  label='Undertime' onChange={  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          <Grid container direction="row" alignItems="center" justifyContent="center" item xs={6}  > 
+                                                <CheckBox1 name='OTEx' value = { Boolean(Profile?.OTEx || 0)  } size="small"  label='Overtime' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          <Grid container direction="row" alignItems="center" justifyContent="center" item xs={6} >
+                                                <CheckBox1 name='AbsentEx' value = { Boolean(Profile?.AbsentEx || 0)  } size="small"  label='Absences' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          
+                                    </Grid>
+
+                                    <Grid container direction="column" alignItems="center" justifyContent="center" item xs={6} Spacing={0}>
+                                          
+                                          <Grid container direction="row" alignItems="center" item xs={10}  >
+                                                <CheckBox1 name='NDiffEx'value = { Boolean(Profile?.NDiffEx || 0)  } size="small"  label='Night Differential' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          <Grid container direction="row" alignItems="center" item xs={10} >
+                                                <CheckBox1 name='RestDayEx' value = { Boolean(Profile?.RestDayEx || 0)  } size="small"  label='Restday' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          <Grid container direction="row" alignItems="center" item xs={10}  > 
+                                                <CheckBox1 name='HolidayEx' value = { Boolean(Profile?.HolidayEx || 0)  } size="small"  label='Holiday' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          <Grid container direction="row" alignItems="center" item xs={10} >
+                                                <CheckBox1 name='HolidayRestEx' value = { Boolean(Profile?.HolidayRestEx || 0)  } size="small"   label='Holiday-Rest' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                                          </Grid>
+                                          
+                                    </Grid>
+                              </Grid>      
+                              
+                  </Grid>
+
+                  </Grid>
+                  { /*  
+                        ====================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+                        END: PHOTO & SETTINGS 
+                        ====================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================
+                  */} 
+
+                        
+                  
+            </Grid>   
+      
+      </Form> 
+
+    )
+
+} );
+
+
+
+
+const PersonalInformation = ({Profile, setProfile}, ref) => {
+      
+
+      const [Resigned, setResigned] = useState( Profile.DateofResignation && true);
+      const fSeparationCodes = useSelector (allSeparationCodes);
+      const refDateResigned = useRef();
+      
+
+//      // const dispatch = useDispatch();
+      // const [eProfile, setEProfile] = useState(Profile);
+
+//     //  const {EmployeeID} =  { ...(useSelector (employeeData)) };
+    
+       
+//       // const {
+//       //          value, 
+//       //          setValue,
+//       //          onInputChange,
+//       //       } = useForm(initialValue);
+  
+      
+//       // use this to apply your own customized theme.
+//       const theme = createTheme({
+//              palette:  {
+//                 primary: {
+//                     main: "#D433FF",
+//                 }
+//              },
+//              Typography: {
+//                   h1:  {
+//                      fontSize: "1000px",
+//                   }
+//              }
+  
+//       })
+  
+    // alert (`Profile.TIN ${Profile.TIN}`)
+
+
+     
+     
+
+
+
+      return (
+      
+            <Form>
+            
+                  <Grid container direction="row" alignItems="center" justifyContent ='center' item xs={12}  justify="space-between" >
+                  
+                        <Grid container direction="column" item xs={6} alignItems="left"  justify="space-between"  padding-top padding-bottom paddingRight={.2} border={0} >
+                              
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }}  >  
+                                    <span><font color='white'>GOV'T IDs</font></span>
+                              </Grid>
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}  marginBottom={1} marginTop={1} >  
+                              
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  marginLeft={1}   >
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>TIN NUM.</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left'}} >
+                                                <TextField name='TIN'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}  value={Profile.TIN} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  marginLeft={1}>
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>SSS NUM.</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                                <TextField name='SSSNo'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}   value={Profile.SSSNo} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  marginLeft={1}>
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>PHILHEALTH NUM.</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='PhilHealthNo'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}   value={Profile.PhilHealthNo} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between" marginLeft={1} >
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>PAG-IBIG NUM.</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='PagIBIGNo'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}   value={Profile.PagIBIGNo} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                              </Grid>
+                        </Grid>
+                        
+                        <Grid container direction="column" item xs={6} alignItems="left"  justify="space-between"  padding-top padding-bottom paddingleft={.2} border={0} >
+                        {/* <Grid container direction="column" item xs={6} alignItems="center" justify="space-between"  padding-top paddingLeft={0} padding-bottom  border={0} > */}
+                        
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }}  >  
+                                    <span><font color='white'>BANKS</font></span>
+                              </Grid>
+
+                              <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}   marginBottom={1} marginTop={1} >  
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  marginLeft={5}   >
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>BANK NAME 1</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                                <TextField name='BankAcctName1'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}   value={Profile.BankAcctName1} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  marginLeft={5}>
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>BANK ACCT NUM.</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='BankAcctNo1'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}   value={Profile.BankAcctNo1} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  marginLeft={5}>
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>BANK NAME 2</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                                <TextField name='BankAcctName2'  disabled inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}   value={Profile.BankAcctName2} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between" marginLeft={5} >
+                                          <Grid container direction="column" item xs={4}  alignItems="flex-start" sx={{ padding: .3, alignContent: 'left' }} >
+                                                <span>BANK ACCT NUM.</span>
+                                          </Grid> 
+                                          <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                                <TextField name='BankAcctNo2' disabled  inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}  value={Profile.BankAcctNo2} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="outlined" fullWidth required/>
+                                          </Grid> 
+                                    </Grid>
+                              </Grid>
+
+
+                        </Grid>     
+                  
+                  </Grid>   
+
+                  
+                  <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                  
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }}  >  
+                                    <span><font color='white'>EMPLOYMENT / RESIGNATION INFORMATION</font></span>
+                        </Grid>
+
+                        <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={6}  justify="space-between"  >
+
+                              <Grid container direction="row" alignItems="left" justifyContent="left" item xs={12} marginLeft={0} border={0}  marginBottom={0} marginTop={1} >
+                                    
+                                    <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                                          <span> Date of employment </span> 
+                                    </Grid>
+
+                                    <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                                          <DatePicker 
+                                                      name     = 'Hiredate'
+                                                      label    = ''
+                                                      value    = { Profile.Hiredate} 
+                                                      onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value })) }  
+                                                      
+                                          />  
+                                    </Grid>
+                                    
+                              </Grid>
+
+                              <Grid container direction="row" alignItems="left" justifyContent="left" item xs={12} marginLeft={0} border={0}  marginBottom={0} marginTop={1} >
+                                    
+                                    <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                                          {/* <CheckBox1 name='DateofResignation'  value= { Profile.DateofResignation === true ? 1: 0 } label='Date of separation' fontColor='#0099ff' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value })  ) } />      */}
+                                          <CheckBox1 name='isDateResigned'  value= { Resigned } label='Date of separation' fontColor='#0099ff' onChange={ 
+                                                (evt) => { 
+                                                            setResigned ( evt.target.value ) 
+                                                            setProfile ( (prev) => ({...prev, DateofResignation: Resigned? refDateResigned.value : null }))
+                                                            // setProfile ( (prev) => ({...prev, DateofResignation: evt.target.value == true? refDateResigned.value : null }))
+                                                          }
+
+                                                } 
+                                          />     
+                                    </Grid>
+
+                                    <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                                          
+                                          <DatePicker 
+                                                      name     =  'DateofResignation'
+                                                      ref = {refDateResigned}
+                                                      label    =  ''
+                                                      // value    =  { Resigned && Profile.DateofResignation !== null ? Profile.DateofResignation: null } 
+                                                      // value    =  { Profile.DateofResignation !== null ? Profile.DateofResignation: null } 
+                                                      value    =  { Profile.DateofResignation !== null? Profile.DateofResignation: new Date() } 
+                                                      onChange =  { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value })) }  
+                                                      // onChange =  { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: Resigned? evt.target.value: null })) }  
+                                                      // disabled
+                                                      
+                                          />  
+                                          
+                                          {console.log (`Profile.DateofResignation ${Profile.DateofResignation}`)}
+                                          {console.log (`Resigned ${Resigned}`)}
+                                          {console.log (`new Date()  ${Profile.DateofResignation !== null? Profile.DateofResignation: new Date() }`)}
+                                          
+                                          
+                                    </Grid>
+
+                              </Grid>
+            
+                        </Grid> 
+
+
+                        <Grid container direction="row" alignItems="left" justifyContent="left" item xs={6} marginLeft={0} border={0}  marginBottom={0} marginTop={1} >
+                                    
+                              <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                                    <span> Type of separation </span> 
+                              </Grid>
+
+                              <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                              <div>
+                                    <Select
+                                                      name='SPCode'
+                                                      label=''
+                                                      value={Profile.SPCode}
+                                                      onChange={  (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) }
+                                                      options={ 
+                                                            fSeparationCodes.map( (item, idx) => {
+                                                            return {id: item.SPCode, name: item.Attrision_Reason}
+                                                      }) 
+                                                      }
+                                                      variant='outlined'  
+                                                      // style={ {label: 'basic' } }
+                                                      style={ {val: { width: 200, height: 31, fontSize: "1rem", padding: 0 } } }
+                                                      
+                                    />
+                              
+                        </div> 
+
+                              
+
+                              </Grid>
+                              
+                        </Grid>
+
+                        
+                  
+                  </Grid>
+
+                  <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                  
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }}  >  
+                                    <span><font color='white'>OTHER PERSONAL INFORMATION</font></span>
+                        </Grid>
+
+                        <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={6}  justify="space-between"  >
+
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='ProvAdd'   label='Provincial Add.'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.ProvincialAddress} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='City'   label='City'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.City} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='ZipCode'   label='ZipCode'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.ZipCode} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='Landline'   label='Landline'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}   value={Profile.Landline} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='MobileNo'   label='Mobile'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.MobileNo} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='EmailAddress'   label='Email Add.'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.EmailAddress} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} border={0}>
+                                    <Grid container direction="row" alignItems="left" justifyContent="left" item xs={12} marginLeft={0} border={0}  marginBottom={0} marginTop={1} >
+                                          <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0}  marginBottom={2} marginTop={1} >
+                                                <DatePicker 
+                                                            name     = 'Birthdate'
+                                                            label    = 'Date of Birth'
+                                                            value    = { Profile.Birthdate} 
+                                                            onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value })) }  
+                                                            
+                                                /> 
+                                          </Grid>
+                                          <Grid container direction="column" alignItems="left"  item xs={4} marginLeft={1}  border={0} marginBottom={2} marginTop={1} >
+                                                <DatePicker 
+                                                            name     = 'Hiredate'
+                                                            label    = 'Date of Hire'
+                                                            value    = { Profile.Hiredate} 
+                                                            onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value })) }  
+                                                            
+                                                /> 
+                                          </Grid>
+                              </Grid>
+                              
+                              </Grid> 
+                              
+                              
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3 }} >
+                                    <RadioGroup name=     'CivilStatus'   label=    'Civil Status' value=    {Profile.CivilStatus}
+                                          items=    { [ {'id': 'Single', label: 'Single'}, {'id': 'Married', label: 'Married'}] }
+                                          onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  
+                              
+                              /> 
+                        </Grid>
+
+                        </Grid> 
+
+                        <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={6}  justify="space-between"  >
+            
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='EmergencyContactNumber'   label='Emergency Contact#'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.EmergencyContactNumber}  onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                                    <TextField name='EmergencyContactPerson'   label='Contact Person'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value={Profile.EmergencyContactPerson}  onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                              </Grid> 
+                              <Grid container direction="row" alignItems="center"  sx={{ padding: .3, marginTop: 1.5, border:0 }}  >
+                              <TextField name='Memo' label='Memo' inputProps={{ style: { fontSize: "1rem", height: '30px', padding: '0 15px',}, }}  value={Profile.Memo} onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium"  multiline rows={5} autoComplete="off" variant="filled" fullWidth />
+                              </Grid>
+                              
+                        
+                        </Grid> 
+                  
+                  
+                        <Grid item xs={6} md={12}  >
+
+                        {/* <DatePicker 
+                              name='Birthdate'
+                              label='Date of Birth'
+                              value={values.Birthdate} 
+                              onChange={onInputChange}
+                        /> */}
+                        
+                        { 
+                              // values.Birthdate
+                        // alert('jeff nice!')
+                        
+                        
+
+                        //  <DatePicker 
+                              //     name='Birthdate'
+                        //        label='Date of Birth'
+                                    // value={values.Birthdate}
+                                    // onChange={onInputChange}
+                        //  />  
+                        }  
+
+                        </Grid>
+
+                        {/* <Grid item xs={6} md={12}  >
+                        
+                        <DateTimePicker label='Select Data & Time' /> 
+                        
+                        </Grid>
+
+                        <Grid item xs={6} md={12}  >
+                        <DateTimePickerStaticLandscape  /> 
+                        </Grid> */}
+                        
+                  
+                  </Grid>
+
+
+        
+            </Form> 
+     
+      )
+  
+  }
+
+
+
+
+const EmployeeRates = ({Profile, setProfile}) => {
+      
+      // const [eProfile, setEProfile] = useState(Profile);
+      // const [initialValue, setInitialValue] = useState({
+      //               EmployeeID:           '',
+      //               Payperiod:            'Semi-Monthly',
+      //               DeductionPeriod:      'Semi-Monthly',
+      //               EEMR_ID:              '',
+      // });
+  
+
+      const [LstEEMR, setLstEEMR] = useState([]);
+
+      // const {
+      //          values, 
+      //          setValues,
+      //          onInputChange,
+      //       } = useForm(initialValue);
+  
+  
+      // EEMR
+      useEffect ( () => {
+                        
+            Axios.get('/api-eportal/eemr')
+                  .then ((res) =>  {
+                        setLstEEMR(res.data)
+                        // console.log (`res.data:  ${res.data}`) 
+                  })
+                  .catch( (err) => {
+                        setLstEEMR([])  
+                        console.log (err);
+                        alert(err)
+                  });
+            
+      }, [])  
+      
+  
+
+      const getEEMR = () => {
+
+            return LstEEMR;
+      
+      }
+          
+
+          
+
+      // use this to apply your own customized theme.
+      const theme = createTheme({
+             palette:  {
+                primary: {
+                    main: "#D433FF",
+                }
+             },
+             Typography: {
+                  h1:  {
+                     fontSize: "1000px",
+                  }
+             }
+  
+      })
+  
+     
+      return (
+      
+       <Form>
+        
+        <Grid container direction="row" item xs={12} alignItems="flex-start" justify="space-between"   padding-top padding-bottom padding={1.5}>
+             
+              {/* COL1 */}
+              <Grid container direction="column" item xs={4} alignItems="center" justify="space-between"  padding-top padding-bottom >
+                  
+                  <Grid container direction="column" alignItems="center" item xs={12}  marginLeft={6}>
+                        <Grid container direction="column" alignItems="flex-start" item xs={6} marginBottom={.5}>
+                            <Button sx={{width: '100%', padding: '8px', marginTop: '2px', }} variant='contained' > EEMR Settings </Button >      
+                        </Grid>
+                        <Grid container direction="column" alignItems="flex-start" item xs={12} border={1}>
+                              <Grid container direction="column" alignItems="left" item xs={6} sx={{ marginBottom: '2px', marginLeft: '10px'}}>
+                                 <CheckBox1 name='isEEMR' value= {Boolean(Profile.isEEMR)}  label='EEMR [Enabled]' onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) } />    
+                              </Grid>
+                              <Grid container direction="column" alignItems="center" item xs={6} sx={{marginBottom: 1.5, marginTop: 1}}>
+                                     <Select
+                                          name='EEMR_ID'
+                                          label='EEMR Setting'
+                                          value={Profile.EEMR_ID } 
+                                          onChange={(evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) ) }
+                                          options={ 
+                                                      getEEMR().map((item, idx) => {
+                                                              return {id: item.EEMR_ID, name: item.EEMR_ID}
+                                                      }) 
+                                                  }
+                                          variant="filled"
+                                          style={ {label: 'basic' } }            
+                                   />
+                              </Grid>
+
+                              <Grid item xs={12} border={0}  container direction="column" marginLeft={0} sx={{borderTopLeftRadius: 0, borderTopRightRadius: 0, marginBottom: 0 }}  >
+                                    <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={0} borderColor='black' borderBottom={0} sx={{bgcolor: 'gray',  borderTopLeftRadius: 0, borderTopRightRadius: 0 }}  >  
+                                          <span><font color='white'><b> Employee Rate </b></font></span>
+                                    </Grid>
+                                    <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}   >  
+                                          <FormControl>
+                                                <MUIRadioGroup row 
+                                                            name='RateDay'
+                                                            value={Profile.RateDay}
+                                                            onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }
+                                                >
+                                                      <FormControlLabel value='DailyRate'         control={<Radio />} label='Daily Rate' /> 
+                                                      <FormControlLabel value='MonthlyRate'       control={<Radio />} label='Monthly Rate' /> 
+                                                      
+                                                </MUIRadioGroup>
+                                          </FormControl>
+                                    </Grid>
+                              </Grid>
+
+                        </Grid>
+                  </Grid>
+
+              </Grid>
+
+              {/* COL2 */}
+             <Grid container direction="column" item xs={8} alignItems="center" justify="space-between" border='1px' borderColor='gray' padding-top padding-bottom >
+                  
+                  <Grid item xs={12} border={1} marginLeft={6} sx={{borderTopLeftRadius: 3, borderTopRightRadius: 3, marginBottom: 1 }}  >
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 3, borderTopRightRadius: 3 }}  >  
+                              <span><font color='white'>Payperiod</font></span>
+                        </Grid>
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}   >  
+                              <FormControl>
+                                    <MUIRadioGroup row 
+                                                name='PayPeriod'
+                                                value={Profile.PayPeriod}
+                                                onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } 
+                                    >
+                                          <FormControlLabel value='Daily'         control={<Radio />} label='Daily' /> 
+                                          <FormControlLabel value='Weekly'        control={<Radio />} label='Weekly' /> 
+                                          <FormControlLabel value='Semi-Monthly'  control={<Radio />} label='Semi-Monthly' /> 
+                                          <FormControlLabel value='Monthly'       control={<Radio />} label='Monthly' /> 
+                                    </MUIRadioGroup>
+                              </FormControl>
+                        </Grid>
+                  </Grid>
+                  
+                  <Grid item xs={12} border={1} marginLeft={6} sx={{borderTopLeftRadius: 3, borderTopRightRadius: 3 }}  >
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 3, borderTopRightRadius: 3 }}  >  
+                              <span><font color='white'>Deduction Period</font></span>
+                        </Grid>
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}   >  
+                              <FormControl>
+                                    {/* <FormLabel> Deduction Period </FormLabel> */}
+                                    <MUIRadioGroup row 
+                                                name='DeductionPeriod'
+                                                value={Profile.DeductionPeriod}
+                                                onChange={ (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }
+                                    >
+                                          <FormControlLabel value='Daily'         control={<Radio />} label='Daily' /> 
+                                          <FormControlLabel value='Weekly'        control={<Radio />} label='Weekly' /> 
+                                          <FormControlLabel value='Semi-Monthly'  control={<Radio />} label='Semi-Monthly' /> 
+                                          <FormControlLabel value='Monthly'       control={<Radio />} label='Monthly' /> 
+                                    </MUIRadioGroup>
+
+                              </FormControl>
+                        </Grid>
+                  </Grid>
+
+             </Grid>
+
+         </Grid>    
+               
+       
+       {/* 
+           ROW2 ================================================================================================================================================================================ 
+       */}
+      
+         <Grid container direction="row" item xs={12} alignItems="flex-start" justify="space-between"   padding-top padding-bottom padding={1.5}>
+             {/* COL1 */}
+             <Grid container direction="column" item xs={6} alignItems="center" justify="space-between"  padding-top padding-bottom >
+                       
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={.5} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 3, borderTopRightRadius: 0, marginBottom: 1 }}  >  
+                              <span><font color='white'>EMPLOYEE RATES</font></span>
+                        </Grid>
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}   >  
+                              <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                                    <Grid container direction="column" item xs={3}  alignItems="flex-start" sx={{ padding: 1, alignContent: 'left' }} >
+                                          <span>Monthly Rate</span>
+                                    </Grid> 
+                                    <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='BasicRPM'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}  value={Profile.BasicRPM} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="outlined" fullWidth required/>
+                                    </Grid> 
+                              </Grid>
+                              <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                                    <Grid container direction="column" item xs={3}  alignItems="flex-start" sx={{ padding: 1, alignContent: 'left' }} >
+                                          <span>Daily Rate</span>
+                                    </Grid> 
+                                    <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='BasicRPD'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}  value={Profile.BasicRPD} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="outlined" fullWidth required/>
+                                    </Grid> 
+                              </Grid>
+                              <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                                    <Grid container direction="column" item xs={3}  alignItems="flex-start" sx={{ padding: 1, alignContent: 'left' }} >
+                                          <span>Working Days</span>
+                                    </Grid> 
+                                    <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='No_Of_Days'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}  value={Profile.No_Of_Days} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="outlined" fullWidth required/>
+                                    </Grid> 
+                              </Grid>
+                              <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                                    <Grid container direction="column" item xs={3}  alignItems="flex-start" sx={{ padding: 1, alignContent: 'left' }} >
+                                          <span>Hrs Work/Day </span>
+                                    </Grid> 
+                                    <Grid container direction="column" item xs={6}  alignItems="flex-start" sx={{ padding: .3}} >
+                                          <TextField name='No_Of_Hrs'   inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 8px',}, }}  value={Profile.No_Of_Hrs} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }   size="medium" variant="outlined" fullWidth required/>
+                                    </Grid> 
+                              </Grid>
+                             
+                        </Grid>
+             </Grid>     
+             {/* COL2 */}
+             <Grid container direction="column" item xs={6} alignItems="center" justify="space-between"  padding-top padding-bottom >
+                       <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 0, borderTopRightRadius: 3 }}  >  
+                              <span><font color='white'>PAYMENT OPTIONS</font></span>
+                        </Grid>
+                        <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} marginLeft={1}   >  
+                              <FormControl>
+                                    {/* <FormLabel> Deduction Period </FormLabel> */}
+                                    <MUIRadioGroup row 
+                                                name='PaymentOption'
+                                                value={Profile.PaymentOption}
+                                                onChange= { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }
+                                    >
+                                          <FormControlLabel value='ATM / PAYCARD'         control={<Radio />}     label='ATM / PAYCARD' /> 
+                                          <FormControlLabel value='CASH'                  control={<Radio />}     label='CASH' /> 
+                                          <FormControlLabel value='CHECK'                 control={<Radio />}     label='CHECK' /> 
+                                          <FormControlLabel value='DIRECT DEPOSIT'        control={<Radio />}     label='DIRECT DEPOSIT' /> 
+                                          <FormControlLabel value='MOBILE WALLET'         control={<Radio />}     label='MOBILE WALLET' /> 
+                                    </MUIRadioGroup>
+
+                              </FormControl>
+                        </Grid>
+             </Grid>     
+         </Grid>             
+
+       
+
+     
+
+        </Form> 
+     
+      )
+  
+  }
+     
+  
+
+
+  const Miscellaneous = ({Profile, setProfile}) => {
+    
+     
+      // use this to apply your own customized theme.
+      const theme = createTheme({
+             palette:  {
+                primary: {
+                    main: "#D433FF",
+                }
+             },
+             Typography: {
+                  h1:  {
+                     fontSize: "1000px",
+                  }
+             }
+  
+      })
+  
+     
+      return (
+      
+       <Form>
+        
+            <Grid container direction="row" alignItems="flex-start" justifyContent ='left' item xs={12}  justify="space-between"  >
+                  <Grid container direction="row" alignItems="center" justifyContent="center" item xs={12} border={1} borderColor='gray' borderBottom={2} sx={{bgcolor: 'gray', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginBottom: 1 }}  >  
+                              <span><font color='white'>GOV'T CONTRIBUTION AND TAXES</font></span>
+                  </Grid>
+
+                  <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={3}  justify="space-between"   >
+
+                        <Grid container direction="row" alignItems="center" sx={{ padding: 0, bgcolor: 'cyan', }}  marginBottom={1}  >
+                             <Grid container direction="row" xs={10} alignItems="flex-start" justifyContent ='center'  border={0}>
+                                 <CheckBox1 name='check'  label='SSS Contribution' value= { Boolean(Profile.SSSContTableSet) || Boolean(Profile.SSSContSet) ? 1: 0 } onChange = { (evt) => setProfile ( (prev) => ({...prev, [`SSSContTableSet`]: evt.target.value, [`SSSContSet`]: false  }) )  }  />    
+                              </Grid>
+                        </Grid> 
+                        <Grid container direction="row" xs={10} alignItems="center" marginLeft={2.5} sx={{ padding: .3, bgcolor: 'divider', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginBottom: 1 }}  >  
+                              <Grid container direction="column" xs={6} alignItems="center" sx={{ padding: .3}} >
+                                  <CheckBox1 name='SSSContTableSet' label='Table' value= { Boolean(Profile.SSSContTableSet) } onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`SSSContSet`]: evt.target.value? false: Boolean(Profile.SSSContSet)   }) )  } />    
+                              </Grid>
+
+                              <Grid container direction="column" xs={6} alignItems="flex-start" sx={{ padding: .3}} >
+                                  <CheckBox1 name='SSSContSet'  label='Manual' value= {Boolean(Profile.SSSContSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`SSSContTableSet`]: evt.target.value? false: Boolean(Profile.SSSContTableSet)  } ) )  } />    
+                              </Grid>
+                        </Grid> 
+                        
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='SSS_ER'   label='SSS ER'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value= {Profile.SSS_ER} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='EC_ER'   label='EC ER'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value= {Profile.EC_ER} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='SSS_EE'   label='SSS EE'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value= {Profile.SSS_EE} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                         
+                         
+                  </Grid> 
+
+                  <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={3}  justify="space-between"  >
+
+                        <Grid container direction="row" alignItems="center" sx={{ padding: 0, bgcolor: 'cyan'}}  marginBottom={1}>
+                              <CheckBox1 name='check'  label='PhilHealth Contribution' value= { Boolean(Profile.PhilHealthContTableSet) || Boolean(Profile.PhilHealthContSet) ? 1: 0 } onChange = { (evt) => setProfile ( (prev) => ({...prev, [`PhilHealthContTableSet`]: evt.target.value, [`PhilHealthContSet`]: false  }) )  }  />    
+                        </Grid> 
+                        <Grid container direction="row" xs={10} alignItems="center" marginLeft={2.5} sx={{ padding: .3, bgcolor: 'divider', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginBottom: 1 }}  >  
+                              <Grid container direction="column" xs={6} alignItems="center" sx={{ padding: .3}} >
+                                  <CheckBox1 name='PhilHealthContTableSet'  label='Table' value= {Boolean(Profile.PhilHealthContTableSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`PhilHealthContSet`]: evt.target.value? false: Boolean(Profile.PhilHealthContSet)  }) )  } />    
+                              </Grid>
+                              <Grid container direction="column" xs={6} alignItems="flex-start" sx={{ padding: .3}} >
+                                  <CheckBox1 name='PhilHealthContSet'  label='Manual' value= {Boolean(Profile.PhilHealthContSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`PhilHealthContTableSet`]: evt.target.value? false: Boolean(Profile.PhilHealthContTableSet)  }) )  } />    
+                              </Grid>
+                        </Grid> 
+                        
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='MED_EE'   label='MED ER'  inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value= {Profile.MED_EE} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='MED_ER'   label='MED EE'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}   value= {Profile.MED_ER} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                        
+                         
+                         
+                  </Grid> 
+
+                  <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={3}  justify="space-between"  >
+
+                        <Grid container direction="row" alignItems="center" sx={{ padding: 0, bgcolor: 'cyan'}}  marginBottom={1}>
+                              <CheckBox1 name='check'  label='Pag-IBIG Contribution' value= { Boolean(Profile.PagIbigContTableSet) || Boolean(Profile.PagIbigContSet) ? 1: 0 } onChange = { (evt) => setProfile ( (prev) => ({...prev, [`PagIbigContSet`]: evt.target.value, [`PagIbigContTableSet`]: false  }) )  }  />    
+                        </Grid> 
+                        <Grid container direction="row" xs={10} alignItems="center" marginLeft={2.5} sx={{ padding: .3, bgcolor: 'divider', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginBottom: 1 }}  >  
+                              <Grid container direction="column" xs={6} alignItems="center" sx={{ padding: .3}} >
+                                  <CheckBox1 name='PagIbigContTableSet' label='Table' value= {Boolean(Profile.PagIbigContTableSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`PagIbigContSet`]: evt.target.value? false: Boolean(Profile.PagIbigContSet) }) )  } />    
+                              </Grid>
+                              <Grid container direction="column" xs={6} alignItems="flex-start" sx={{ padding: .3}} >
+                                  <CheckBox1 name='PagIbigContSet' label='Manual' value= {Boolean(Profile.PagIbigContSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`PagIbigContTableSet`]: evt.target.value? false: Boolean(Profile.PagIbigContTableSet) }) )  } />    
+                              </Grid>
+                        </Grid> 
+                        
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='PagIbigERCont'   label='Employer'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}   value= {Profile.PagIbigERCont} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='PagIbigECont'   label='Employee'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}   value= {Profile.PagIbigECont} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  } size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                         
+                         
+                  </Grid>  
+
+                  <Grid container direction="column" alignItems="flex-start" justifyContent ='left' item xs={3}  justify="space-between"  >
+
+                        <Grid container direction="row" alignItems="center" sx={{ padding: 0, bgcolor: 'cyan'}}  marginBottom={1}>
+                              <CheckBox1 name='check'  label='W/TAX' value= { Boolean(Profile.ETaxTableSet) || Boolean(Profile.ETaxSet) ? 1: 0 } onChange = { (evt) => setProfile ( (prev) => ({...prev, [`ETaxTableSet`]: evt.target.value, [`ETaxSet`]: false  }) )  }  />    
+                        </Grid> 
+                        <Grid container direction="row" xs={10} alignItems="center" marginLeft={2.5} sx={{ padding: .3, bgcolor: 'divider', borderTopLeftRadius: 5, borderTopRightRadius: 5, borderBottomLeftRadius: 5, borderBottomRightRadius: 5, marginBottom: 1 }}  >  
+                              <Grid container direction="column" xs={6} alignItems="center" sx={{ padding: .3}} >
+                                  <CheckBox1 name='ETaxTableSet' label='Table' value= {Boolean(Profile.ETaxTableSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`ETaxSet`]: evt.target.value? false: Boolean(Profile.ETaxSet) }) )  } />    
+                              </Grid>
+                              <Grid container direction="column" xs={6} alignItems="flex-start" sx={{ padding: .3}} >
+                                  <CheckBox1 name='ETaxSet' label='Manual' value= {Boolean(Profile.ETaxSet)} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value, [`ETaxTableSet`]: evt.target.value? false: Boolean(Profile.ETaxTableSet) }) )  } />    
+                              </Grid>
+                        </Grid> 
+                        
+                        <Grid container direction="row" alignItems="flex-start" sx={{ padding: .3}} >
+                              <TextField name='ETax'   label='Per Month'    inputProps={{ style: { fontSize: "1rem", height: '31px', padding: '0 80px',}, }}  value= {Profile.ETax} onChange = { (evt) => setProfile ( (prev) => ({...prev, [evt.target.name]: evt.target.value }) )  }  size="medium" variant="filled" fullWidth />
+                        </Grid> 
+                         
+                         
+                         
+                  </Grid> 
+                 
+                 
+            </Grid>
+
+
+        </Form> 
+     
+      )
+
+}
+
+
+
+export const Attachments = ({Profile, setProfile, accountability, setAccountability}) => {
+      
+      
+      const [Popup, setPopup] = useState({selected: null, id: ''});
+      const [AttachFile, setAttachFile] = useState(false);
+      
+      const handleOpenMenu = (evt, empID) => {
+            evt.preventDefault();
+            console.log (`evt ${evt.currentTarget}`)
+            return  setPopup({selected: evt.currentTarget, id: empID});
+        };
+      
+      const handleCloseMenu = () => {
+            return  setPopup({selected: null, id: ''});
+        };
+
+      
+        
+        
+      const StyledTableCell = styledMui(TableCell)(({ theme }) => ({
+        [`&.${tableCellClasses.head}`]: {
+          backgroundColor: theme.palette.common.black,
+          color: theme.palette.common.white,
+        },
+        [`&.${tableCellClasses.body}`]: {
+          fontSize: 12,
+        },
+      }));
+      
+      const StyledTableRow = styled(TableRow)(({ theme }) => ({
+        '&:nth-of-type(odd)': {
+          backgroundColor: theme.palette.action.hover,
+        },
+        // hide last border
+        '&:last-child td, &:last-child th': {
+          border: 0,
+        },
+      }));
+
+
+      
+      const styles = {
+            button: {
+                      width: 30, 
+                      height: 30,
+                      padding: 3,
+                    },
+            icon:   {
+                      width: 5, 
+                      height: 5,
+                    },
+        };
+      
+
+
+
+
+
+      function createData( name, calories, fat, carbs, protein) {
+        return { name, calories, fat, carbs, protein };
+      }
+    
+      
+      // const rows = [
+      //   createData('Frozen yoghurt', 159, 6.0, 24, 4.0),
+      //   createData('Ice cream sandwich', 237, 9.0, 37, 4.3),
+      //   createData('Eclair', 262, 16.0, 24, 6.0),
+      //   createData('Cupcake', 305, 3.7, 67, 4.3),
+      //   createData('Gingerbread', 356, 16.0, 49, 3.9),
+      // ];
+      
+      const rows = accountability;
+
+      
+      
+      
+      return (
+         
+            <>
+                 <Button id='UFile' onClick = { () => setAttachFile(true) } sx={{backgroundColor: 'light', color: 'darkblue', borderColor: 'lightblue',  }} variant='outlined'  > Attach file </Button>
+                 {
+                  AttachFile ?   <FileAttachment tblDestination = 'tblephotos' setAttachFile={setAttachFile} /> : null
+                 } 
+
+                 <br/><br/>
+
+                 <TableContainer component={Paper}>
+                        <Table sx={{ minWidth: 700 }} aria-label="customized table">
+                        <TableHead>
+                        {/* <StyledTableRow> */}
+                        <TableRow>
+                              <TableCell>Accnt. No</TableCell>
+                              <TableCell align="right">Accnt. Name</TableCell>
+                              {/* <TableCell align="right">Fat&nbsp;(g)</TableCell>     */}
+                              <TableCell align="right">Date Received</TableCell>
+                              <TableCell align="right">File Attachment</TableCell>
+                              <TableCell align="right">Notes</TableCell>
+                              <TableCell align="right">|Manage</TableCell>
+                        </TableRow>
+                        </TableHead>
+                        <TableBody>
+                              {  
+                                    rows.map((row) => (
+                                          <TableRow key={row.name}>
+                                                 {/* <StyledTableCell component="th" scope="row"> */}
+                                                <TableCell component="th" scope="row">
+                                                   {row.AccntNo}
+                                                </TableCell>
+                                                <TableCell align="right">{row.AccntName}</TableCell>
+                                                <TableCell align="right">{row.Description}</TableCell>
+                                                <TableCell align="right">{moment(row.DateReceived).format('MM/DD/YYYY')}</TableCell>
+                                                <TableCell align="right">{row.File_Attachment}</TableCell>
+                                                
+                                                {/* <StyledTableCell name= 'operator' align="right" size='small' padding="none" > */}
+                                                <TableCell name= 'operator' align="right" size='small'>
+                                                      <IconButton style={styles.button } iconStyle={styles.icon} color="inherit" onClick = { (evt) => handleOpenMenu (evt,  row.name ) } >
+                                                            <Iconify icon={'eva:more-vertical-fill'}  />
+                                                      </IconButton>
+                                                </TableCell>
+                                                
+
+                                          </TableRow>
+                                    ))
+                              }
+                        </TableBody>
+                                   
+                        </Table>
+                                       
+
+                        </TableContainer> 
+
+                        {
+                              <Popover
+                                    open =            {Boolean(Popup.selected)}
+                                    anchorEl =        {Popup.selected}
+                                    onClose =         {handleCloseMenu}
+                                    anchorOrigin =    {{ vertical: 'top', horizontal: 'left' }}
+                                    transformOrigin = {{ vertical: 'top', horizontal: 'right' }}
+                                    PaperProps = {{
+                                                      sx: {
+                                                      p: 1,
+                                                      height: '100%',
+                                                      width: '100%',
+                                                      '& .MuiMenuItem-root': {
+                                                            px: 1,
+                                                            typography: 'body2',
+                                                            borderRadius: 0.75,
+                                                      },
+                                                      },
+                                                }}
+                              >
+                                    
+                                    <MenuItem  onClick={ () =>  alert("setProfile( {isEditProfile: !newProfile.isEditProfile, Mode: 'Edit', Id: open.id} )") } >
+                                    {/* <Iconify icon={'eva:edit-fill'} sx={{ mr: 2 }} /> { `Edit ${open.id}` } */}
+                                        <Iconify icon={'eva:edit-fill'} sx={{ mr: 2 }} /> { `Add` } 
+                                    </MenuItem>
+
+                                    <MenuItem sx={{ color: 'error.main' }}  onClick={ () => alert ('Delete') } >
+                                        <Iconify icon={'eva:trash-2-outline'} sx={{ mr: 2 }} /> { `Remove` }
+                                    </MenuItem>
+
+                              </Popover>
+                        } 
+            </>
+
+        );
+      
+    
+    }
+
+
+ export default EmpProfile;
+
+//  <TextField  InputLabelProps={{ shrink: true }} label="Lastname" placeholder='Enter Lastname' sx={{ width: '250px', height: '5px',}}/>
